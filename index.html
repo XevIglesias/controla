@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Controla</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a0b0d">
+<meta name="apple-mobile-web-app-title" content="Controla">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root{color-scheme:dark}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#0a0b0d;color:#f3f4f6;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Inter,sans-serif}
+  main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:32px max(24px,env(safe-area-inset-left)) calc(32px + env(safe-area-inset-bottom));text-align:center}
+  img{width:96px;height:96px;border-radius:22px}
+  h1{margin:0;font-size:34px;letter-spacing:-.02em}
+  a.go{display:inline-block;background:#8ef0b9;color:#0a0b0d;font-weight:700;text-decoration:none;padding:14px 28px;border-radius:12px;font-size:17px}
+  a.go:focus-visible{outline:3px solid #f3f4f6;outline-offset:3px}
+  p{margin:0;color:#a1a9b4;max-width:34ch;font-size:15px}
+  [hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+  <img src="apple-touch-icon.png" alt="">
+  <h1>Controla</h1>
+  <a class="go" id="go" href="https://claude.ai/artifact/K4kqtAQ8E5P2ZSb8Uf4QKD">Abrir mi panel</a>
+  <p id="hint">Para tenerlo como app en el iPhone: en Safari, toca Compartir y luego «Añadir a pantalla de inicio».</p>
+  <p id="wait" hidden>Abriendo tu panel…</p>
+</main>
+<script>
+  // Desde el icono de la pantalla de inicio se abre el panel solo.
+  // En una visita normal no, para que dé tiempo a añadirlo a la pantalla de inicio.
+  (function () {
+    var app = window.navigator.standalone === true ||
+      window.matchMedia('(display-mode: standalone)').matches ||
+      new URLSearchParams(location.search).has('app');
+    if (!app) return;
+    document.getElementById('hint').hidden = true;
+    document.getElementById('wait').hidden = false;
+    location.replace(document.getElementById('go').href);
+  })();
+</script>
+</body>
+</html>
