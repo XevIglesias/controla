@@ -247,6 +247,8 @@ footer{color:var(--mu);font-size:14px}
 /* copia de seguridad */
 .bk textarea{width:100%;min-height:120px;font-size:13px;font-family:ui-monospace,Menlo,Consolas,monospace;resize:vertical}
 .bk .btns{margin-top:10px}
+.bk [hidden]{display:none!important}
+#bkClip{font-size:17px;padding:14px 22px}
 /* PIN de entrada: tapa el panel hasta que se escribe el PIN */
 html:not([data-pin-ok]) body{overflow:hidden}
 html:not([data-pin-ok]) body>:not(#pinGate){visibility:hidden!important}
@@ -414,10 +416,11 @@ html:not([data-pin-ok]) body>:not(#pinGate){visibility:hidden!important}
   <div class="pan bk">
     <h2 id="bkT">Tus datos en este dispositivo</h2>
     <p class="sub" id="bkS">Controla guarda tus datos solo aquí, sin servidor. Guarda una copia de vez en cuando: si borras la app, se van con ella.</p>
-    <div class="btns"><button type="button" class="pri" id="bkSave">Guardar copia</button><button type="button" id="bkCopy">Copiar como texto</button><button type="button" id="bkOpen">Importar copia</button></div>
+    <div class="btns" id="bkFirst" hidden><button type="button" class="pri" id="bkClip">Pegar mis datos</button></div>
+    <div class="btns" id="bkMain"><button type="button" class="pri" id="bkSave">Guardar copia</button><button type="button" id="bkCopy">Copiar como texto</button><button type="button" id="bkOpen">Importar copia</button></div>
     <input type="file" id="bkFile" accept=".json,application/json,text/plain" hidden>
     <details id="bkPasteD" style="margin-top:14px"><summary>Pegar una copia</summary>
-      <p class="note">Pega aquí el texto que copiaste con «Copiar mis datos» o «Copiar como texto». Sustituye lo que haya en este dispositivo.</p>
+      <p class="note">Mantén pulsado el recuadro y toca «Pegar». Sirve el texto de «Copiar mis datos» o de «Copiar como texto». Sustituye lo que haya en este dispositivo.</p>
       <textarea id="bkTxt" aria-label="Texto de la copia" spellcheck="false" autocomplete="off"></textarea>
       <div class="btns"><button type="button" class="pri" id="bkPaste">Importar este texto</button></div>
     </details>
@@ -933,14 +936,19 @@ const backupText=()=>JSON.stringify({app:'controla',v:1,at:new Date().toISOStrin
 const movCount=docs=>Object.keys(docs).filter(k=>k.startsWith('mov/')).reduce((a,k)=>a+(((docs[k]||{}).items)||[]).length,0);
 function renderBk(){const n=movCount(STORE.docs);
  $('#bkT').textContent=hasData()?'Tus datos en este dispositivo':'Este dispositivo aún no tiene tus datos';
- $('#bkS').textContent=hasData()?'Controla guarda tus datos solo aquí, sin servidor: '+n+(n===1?' movimiento':' movimientos')+(STORE.at?', último cambio el '+dLab(STORE.at.slice(0,10))+' '+STORE.at.slice(0,4):'')+'. Guarda una copia de vez en cuando: si borras la app, se van con ella.':'Importa tu copia: en el panel de Claude, «Copiar mis datos»; aquí, «Pegar una copia». O elige un archivo de copia con «Importar copia».'}
-function restore(txt){let o;try{o=JSON.parse(String(txt).trim())}catch(e){return'Ese texto no es una copia de Controla.'}
+ $('#bkS').textContent=hasData()?'Controla guarda tus datos solo aquí, sin servidor: '+n+(n===1?' movimiento':' movimientos')+(STORE.at?', último cambio el '+dLab(STORE.at.slice(0,10))+' '+STORE.at.slice(0,4):'')+'. Guarda una copia de vez en cuando: si borras la app, se van con ella.':'Copia tus datos (con «Copiar mis datos» en el panel de Claude, o el texto que te han pasado) y toca «Pegar mis datos».';
+ $('#bkFirst').hidden=hasData();$('#bkMain').hidden=!hasData()}
+function restore(txt){let o;const s=String(txt||''),i=s.indexOf('{'),j=s.lastIndexOf('}');try{o=JSON.parse(s.slice(i,j+1))}catch(e){return'Ese texto no es una copia de Controla.'}
  const docs=o&&o.docs;if(!docs||typeof docs!=='object'||!(docs['cfg/plan']||docs['cfg/state']))return'Ese texto no es una copia de Controla.';
  const prev=STORE,had=hasData();STORE={docs:clone(docs),at:new Date().toISOString()};
  if(!writeStore()){STORE=prev;return'No se pudo guardar en este dispositivo.'}
  loadDocs();E=null;$('#bkTxt').value='';$('#bkPasteD').open=false;st('');render();showView('resumen',true);
- toast('Copia importada: '+movCount(docs)+' movimientos.',had?()=>{STORE=prev;writeStore();loadDocs();render()}:null);return''}
+ toast('Copia importada: '+movCount(docs)+(movCount(docs)===1?' movimiento.':' movimientos.'),had?()=>{STORE=prev;writeStore();loadDocs();render()}:null);return''}
 $('#bkPaste').onclick=()=>{const r=restore($('#bkTxt').value);$('#bkR').textContent=r};
+$('#bkClip').onclick=async()=>{let t='';try{t=await navigator.clipboard.readText()}catch(err){}
+ if(t&&t.includes('"docs"')){$('#bkR').textContent=restore(t);return}
+ $('#bkPasteD').open=true;$('#bkTxt').focus();$('#bkR').textContent=t?'Lo que tienes copiado no es una copia de Controla. Copia tus datos otra vez y vuelve a tocar «Pegar mis datos».':'Mantén pulsado el recuadro de abajo y toca «Pegar».'};
+$('#bkTxt').addEventListener('input',()=>{const v=$('#bkTxt').value;if(!hasData()&&v.includes('"docs"')){const r=restore(v);if(!r)$('#bkR').textContent=''}});
 $('#bkOpen').onclick=()=>$('#bkFile').click();
 $('#bkFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let t='';try{t=await f.text()}catch(err){}$('#bkR').textContent=restore(t)});
 $('#bkCopy').onclick=async()=>{if(!hasData()){$('#bkR').textContent='Todavía no hay datos que copiar.';return}const t=backupText();
